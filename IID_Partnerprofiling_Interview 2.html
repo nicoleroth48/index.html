@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>IID Partner-Feedback</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,'Helvetica Neue',sans-serif;background:#f5f5f5;color:#1a1c1c;font-size:15px}
+
+/* Each screen fills exactly the viewport - no scrolling issues */
+.screen{display:none;height:100vh;height:100dvh;flex-direction:column;overflow:hidden}
+.screen.active{display:flex}
+
+@media print{
+  @page{margin:1.2cm;size:A4}
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  .screen{display:none!important;height:auto!important;overflow:visible!important}
+  #resultsScreen{display:block!important;height:auto!important;overflow:visible!important}
+  .r-header{padding:16px 0 12px!important;border-bottom:1px solid #ccc!important;margin-bottom:12px}
+  .r-body{overflow:visible!important;height:auto!important;padding:0!important}
+  .act-row,.info,.i-nav,.int-nav{display:none!important}
+  .sc{border:1px solid #ccc!important;page-break-inside:avoid;margin-bottom:10px!important;padding:16px!important}
+  .card{border:1px solid #ccc!important;margin-bottom:10px!important;padding:12px!important}
+  .ar,.cr{page-break-inside:avoid}
+  .sc-num{font-size:36px!important}
+}
+
+/* ---- START ---- */
+#startScreen{align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+.start-card{background:#fff;padding:32px 24px;width:100%;max-width:400px}
+.logo{font-size:11px;font-weight:800;letter-spacing:.25em;color:#00152a;text-transform:uppercase}
+.logo-sub{font-size:10px;letter-spacing:.08em;color:#888;text-transform:uppercase;margin-bottom:16px}
+.s-title{font-size:26px;font-weight:800;color:#00152a;text-align:center;margin-bottom:4px}
+.s-meta{font-size:10px;color:#888;text-align:center;margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em}
+.s-desc{font-size:12px;color:#888;text-align:center;line-height:1.6;margin-bottom:24px}
+.fl{display:block;font-size:10px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.fi{width:100%;padding:10px 0;border:none;border-bottom:1.5px solid #ddd;font-size:15px;font-family:inherit;background:transparent;outline:none;color:#1a1c1c;margin-bottom:16px}
+.fi:focus{border-bottom-color:#00152a}
+.fi::placeholder{color:#bbb}
+.btn-go{width:100%;padding:14px;background:#00152a;color:#fff;border:none;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;letter-spacing:.15em;text-transform:uppercase;margin-top:8px}
+.btn-go:disabled{background:#ccc;color:#999;cursor:default}
+
+/* ---- INTERVIEW ---- */
+#iScreen{background:#f5f5f5}
+.i-header{background:#fff;border-bottom:1px solid #e8e8e8;padding:12px 16px 10px;flex-shrink:0}
+.i-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.i-brand{font-size:10px;font-weight:800;letter-spacing:.2em;color:#00152a;text-transform:uppercase}
+.i-partner{font-size:10px;color:#888;margin-left:6px}
+.i-counter{font-size:10px;font-weight:700;color:#1a1c1c}
+.i-prog-track{height:2px;background:#e8e8e8;border-radius:1px}
+.i-prog-fill{height:100%;background:#00152a;border-radius:1px;transition:width .3s ease}
+.i-pills{display:flex;gap:3px;margin-top:8px;flex-wrap:wrap}
+.pill{font-size:9px;font-weight:700;padding:2px 6px;letter-spacing:.06em;text-transform:uppercase;border-radius:2px}
+.p-done{background:#e8e8e8;color:#888}
+.p-active{background:#00152a;color:#fff}
+.p-next{color:#bbb}
+
+/* Scrollable question area */
+.i-body{flex:1;overflow-y:auto;padding:24px 16px 16px;-webkit-overflow-scrolling:touch}
+.q-sec{font-size:10px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.15em;margin-bottom:6px}
+.q-num{font-size:10px;color:#aaa;margin-bottom:4px}
+.q-text{font-size:18px;font-weight:800;color:#00152a;line-height:1.3;margin-bottom:20px;letter-spacing:-.01em}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:14px;background:#fff;border:1.5px solid #e8e8e8;cursor:pointer;text-align:left;font-family:inherit;width:100%;-webkit-appearance:none}
+.opt.sel{background:#00152a;border-color:#00152a}
+.opt-l{min-width:24px;height:24px;background:#eee;color:#888;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0;border-radius:2px}
+.opt.sel .opt-l{background:rgba(255,255,255,.15);color:#fff}
+.opt-t{font-size:13px;color:#1a1c1c;line-height:1.4;padding-top:2px}
+.opt.sel .opt-t{color:#fff;font-weight:600}
+
+/* Nav bar — NOT fixed, part of flex layout */
+.i-nav{background:#fff;border-top:1px solid #e8e8e8;padding:12px 16px;flex-shrink:0;display:flex;gap:8px}
+.nav-b{flex:1;padding:13px;border:none;font-size:10px;font-weight:800;font-family:inherit;cursor:pointer;letter-spacing:.12em;text-transform:uppercase}
+.n-back{background:#eee;color:#666}
+.n-back:disabled{opacity:.3;cursor:default}
+.n-weiter{background:#00152a;color:#fff}
+.n-finish{background:#1a7a3a;color:#fff}
+
+/* ---- THANKS ---- */
+#thanksScreen{align-items:center;justify-content:center;padding:24px;background:#f5f5f5}
+.t-card{background:#fff;padding:40px 28px;max-width:420px;width:100%;text-align:center}
+.t-icon{width:52px;height:52px;background:#e8f5ec;border-radius:50%;margin:0 auto 20px;display:flex;align-items:center;justify-content:center}
+.t-title{font-size:22px;font-weight:800;color:#00152a;margin-bottom:10px}
+.t-text{font-size:13px;color:#888;line-height:1.6;margin-bottom:12px}
+.t-cta{font-size:12px;color:#00152a;font-weight:700;margin-bottom:20px}
+.t-trigger{font-size:10px;font-weight:700;letter-spacing:.25em;color:#ccc;text-transform:uppercase;cursor:default;user-select:none;padding:10px;display:inline-block;margin-top:8px}
+
+/* ---- INTERNAL ---- */
+#intScreen{background:#f5f5f5}
+.int-top{background:#fef6e0;border-bottom:1px solid rgba(138,109,0,.2);padding:14px 16px;text-align:center;font-size:10px;font-weight:800;letter-spacing:.2em;color:#8a6d00;text-transform:uppercase;flex-shrink:0}
+.int-body{flex:1;overflow-y:auto;padding:24px 16px;-webkit-overflow-scrolling:touch}
+.int-qnum{font-size:10px;color:#aaa;margin-bottom:4px}
+.int-q{font-size:18px;font-weight:800;color:#00152a;margin-bottom:20px;line-height:1.3}
+.int-nav{background:#fff;border-top:1px solid #e8e8e8;padding:12px 16px;flex-shrink:0}
+.btn-sub{width:100%;padding:14px;background:#1a7a3a;color:#fff;border:none;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;letter-spacing:.15em;text-transform:uppercase}
+.btn-sub:disabled{background:#ccc;color:#999;cursor:default}
+
+/* ---- RESULTS ---- */
+#resultsScreen{background:#f5f5f5}
+.r-header{background:#fff;border-bottom:1px solid #e8e8e8;padding:28px 16px;text-align:center;flex-shrink:0}
+.r-badge{font-size:10px;font-weight:700;letter-spacing:.2em;color:#888;text-transform:uppercase}
+.r-name{font-size:24px;font-weight:800;color:#00152a;margin-top:4px}
+.r-body{flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch}
+.sc{background:#fff;padding:28px 20px;text-align:center;margin-bottom:12px;border:1px solid #e8e8e8}
+.sc-num{font-size:52px;font-weight:900;line-height:1;letter-spacing:-.02em}
+.sc-of{font-size:10px;color:#888;margin-top:6px;letter-spacing:.05em;text-transform:uppercase}
+.sc-badge{display:inline-block;padding:5px 20px;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;margin-top:12px}
+.sc-desc{font-size:12px;color:#888;margin-top:12px;line-height:1.5}
+.divd{border-top:1px solid #e8e8e8;margin-top:16px;padding-top:14px}
+.sl{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
+.sv{font-size:18px;font-weight:800;color:#00152a}
+.sv2{font-size:22px;font-weight:900;color:#00152a}
+.card{background:#fff;padding:16px;margin-bottom:10px;border:1px solid #e8e8e8}
+.card-t{font-size:10px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.15em;margin-bottom:14px}
+.cr{margin-bottom:10px}
+.cr-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.cr-bar{height:3px;background:#eee;border-radius:2px;overflow:hidden}
+.cr-fill{height:100%;border-radius:2px}
+.ar{display:flex;justify-content:space-between;padding:6px 0;gap:10px;border-top:1px solid #eee}
+.aq{font-size:11px;color:#888;flex:1;line-height:1.4}
+.aq b{color:#1a1c1c;font-weight:700}
+.av{font-size:11px;font-weight:700;color:#00152a;white-space:nowrap}
+.act-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.abtn{flex:1;min-width:80px;padding:12px;border:none;font-size:10px;font-weight:800;font-family:inherit;cursor:pointer;letter-spacing:.12em;text-transform:uppercase}
+.ad{background:#00152a;color:#fff}
+.al{background:#eee;color:#666}
+.info{background:#e8f5ec;padding:12px 14px;margin-top:10px;font-size:11px;color:#1a7a3a;line-height:1.5}
+</style>
+</head>
+<body>
+
+<div id="startScreen" class="screen active">
+  <div class="start-card">
+    <div style="text-align:center;margin-bottom:20px">
+      <div class="logo">IID</div>
+      <div class="logo-sub">Immobilien Investment Deutschland</div>
+      <div class="s-title">Partner-Feedback</div>
+      <div class="s-meta">46 Fragen &middot; 15&ndash;20 Minuten</div>
+      <div class="s-desc">Ihre Meinung ist uns wichtig. Wir m&ouml;chten verstehen, wie wir Sie als Partner noch besser unterst&uuml;tzen k&ouml;nnen.</div>
+    </div>
+    <label class="fl">Partnername *</label>
+    <input id="inpName" class="fi" placeholder="Vor- und Nachname" autocomplete="off">
+    <label class="fl">Firma</label>
+    <input id="inpFirma" class="fi" placeholder="Optional" autocomplete="off">
+    <label class="fl">Interviewer</label>
+    <input id="inpIV" class="fi" placeholder="Dein Name" autocomplete="off">
+    <button id="btnStart" class="btn-go" disabled>Interview starten</button>
+  </div>
+</div>
+
+<div id="iScreen" class="screen">
+  <div class="i-header">
+    <div class="i-top">
+      <div><span class="i-brand">IID</span><span class="i-partner" id="hP"></span></div>
+      <span class="i-counter" id="hC"></span>
+    </div>
+    <div class="i-prog-track"><div class="i-prog-fill" id="hPr" style="width:0%"></div></div>
+    <div class="i-pills" id="hPills"></div>
+  </div>
+  <div class="i-body" id="iBody"></div>
+  <div class="i-nav">
+    <button class="nav-b n-back" id="btnBack" disabled>Zur&uuml;ck</button>
+    <button class="nav-b n-weiter" id="btnNext">Weiter</button>
+  </div>
+</div>
+
+<div id="thanksScreen" class="screen">
+  <div class="t-card">
+    <div class="t-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1a7a3a" stroke-width="2.5" stroke-linecap="square"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="t-title">Vielen Dank f&uuml;r Ihre Zeit</div>
+    <div class="t-text">Ihr Feedback ist f&uuml;r uns enorm wertvoll. Wir nutzen Ihre Angaben, um unsere Systeme und Prozesse gezielt auf die Bed&uuml;rfnisse unserer Partner abzustimmen.</div>
+    <div class="t-cta">Wir melden uns zeitnah bei Ihnen mit den n&auml;chsten Schritten.</div>
+    <div class="t-trigger" id="secretTrigger">IID GMBH</div>
+  </div>
+</div>
+
+<div id="intScreen" class="screen">
+  <div class="int-top">Interne Bewertung &mdash; nur f&uuml;r Nicole</div>
+  <div class="int-body" id="intBody"></div>
+  <div class="int-nav">
+    <button class="btn-sub" id="btnSub" disabled>Auswertung anzeigen</button>
+  </div>
+</div>
+
+<div id="resultsScreen" class="screen">
+  <div class="r-header">
+    <div class="r-badge">Interne Auswertung</div>
+    <div class="r-name" id="rName"></div>
+  </div>
+  <div class="r-body" id="rBody"></div>
+</div>
+
+<script>
+var L=['A','B','C','D'];
+var SECS=[
+  {n:"BERUFLICHES PROFIL & UNTERNEHMEN",s:"Beruf"},
+  {n:"STANDORT & REGION",s:"Standort"},
+  {n:"VERTRIEBSSTRUKTUR & KUNDENBESTAND",s:"Vertrieb"},
+  {n:"KUNDENPROFIL",s:"Kunden"},
+  {n:"DIGITALE PR\u00c4SENZ & REICHWEITE",s:"Digital"},
+  {n:"CONTENT-KONSUM & WEITERBILDUNG",s:"Content"},
+  {n:"TECHNOLOGIE & TOOLS",s:"Technik"},
+  {n:"MINDSET & INVESTITIONSBEREITSCHAFT",s:"Mindset"},
+  {n:"PARTNERSCHAFTSVERHALTEN",s:"Partner"},
+  {n:"ENTSCHEIDUNG & SITUATION",s:"Situation"}
+];
+var QQ=[
+{id:1,si:0,cat:"BP",q:"Was ist Ihre Hauptt\u00e4tigkeit?",a:["Finanzberater / Verm\u00f6gensberater","Immobilienmakler","Versicherungsmakler / Allfinanz","Anderes (Steuerberater, Coach, Networker etc.)"],s:[3,2,2,1]},
+{id:2,si:0,cat:"BP",q:"Wie lange sind Sie in Ihrer Branche t\u00e4tig?",a:["Unter 3 Jahre","3\u20137 Jahre","8\u201315 Jahre","\u00dcber 15 Jahre"],s:[1,2,3,3]},
+{id:3,si:0,cat:"BP",q:"Wie viele Mitarbeiter hat Ihr Unternehmen?",a:["Solo-Selbst\u00e4ndig","2\u20135 Mitarbeiter","6\u201320 Mitarbeiter","\u00dcber 20 Mitarbeiter"],s:[2,3,3,2]},
+{id:4,si:0,cat:"BP",q:"Wie hoch ist Ihr pers\u00f6nlicher Jahresumsatz (brutto)?",a:["Unter 100.000 \u20ac","100.000\u2013250.000 \u20ac","250.000\u2013500.000 \u20ac","\u00dcber 500.000 \u20ac"],s:[0,1,2,3]},
+{id:5,si:0,cat:"BP",q:"Haben Sie eine \u00a734f / \u00a734i Zulassung oder arbeiten unter einem Haftungsdach?",a:["Ja, eigene Zulassung","Ja, \u00fcber Haftungsdach / Pool","Nein, keine Zulassung","Wei\u00df nicht / nicht relevant"],s:[3,2,0,0]},
+{id:6,si:1,cat:"SR",q:"In welchem Gebiet sind Sie \u00fcberwiegend t\u00e4tig?",a:["Gro\u00dfstadt (\u00fcber 500.000 Einwohner)","Mittelstadt (50.000\u2013500.000)","Kleinstadt / l\u00e4ndlicher Raum","\u00dcberregional / bundesweit"],s:[3,2,1,3]},
+{id:7,si:1,cat:"SR",q:"In welcher Region Deutschlands liegt Ihr Schwerpunkt?",a:["Nord (SH, HH, HB, NI, MV)","West (NRW, HE, RP, SL)","S\u00fcd (BY, BW)","Ost (BE, BB, SN, ST, TH)"],s:[2,2,2,2]},
+{id:8,si:1,cat:"SR",q:"Beraten Sie Kunden auch au\u00dferhalb Ihrer Region (z.B. per Video)?",a:["Ja, \u00fcberwiegend digital / bundesweit","Ja, Mix aus lokal und digital","Nein, nur lokal / regional","Nein, aber ich w\u00fcrde gerne"],s:[3,2,0,1]},
+{id:9,si:2,cat:"VS",q:"Wie viele aktive Kunden betreuen Sie aktuell?",a:["Unter 50","50\u2013150","150\u2013500","\u00dcber 500"],s:[0,1,2,3]},
+{id:10,si:2,cat:"VS",q:"Wie generieren Sie den Gro\u00dfteil Ihrer Neukunden?",a:["Empfehlungen / Bestandskunden","Eigene Online-Aktivit\u00e4t (Social Media, Website)","Leads von externen Anbietern / Plattformen","Kaltakquise / Netzwerk-Events"],s:[3,3,1,2]},
+{id:11,si:2,cat:"VS",q:"Wie oft f\u00fchren Sie pro Woche Erstgespr\u00e4che mit Neukunden?",a:["0\u20131 pro Woche","2\u20134 pro Woche","5\u201310 pro Woche","\u00dcber 10 pro Woche"],s:[0,2,3,3]},
+{id:12,si:2,cat:"VS",q:"Verkaufen Sie bereits Kapitalanlageimmobilien?",a:["Ja, regelm\u00e4\u00dfig (5+ Einheiten/Jahr)","Ja, gelegentlich (1\u20134 Einheiten/Jahr)","Nein, aber Interesse","Nein, kein Interesse"],s:[3,2,1,0]},
+{id:13,si:2,cat:"VS",q:"Haben Sie aktuell ein systematisches Vertriebstool (CRM, Pipeline, Skripte)?",a:["Ja, vollst\u00e4ndig implementiert","Teilweise / improvisiert","Nein, arbeite ohne System","Nutze externe Dienstleister daf\u00fcr"],s:[3,2,1,1]},
+{id:14,si:3,cat:"KP",q:"In welcher Einkommensklasse liegen die meisten Ihrer Kunden?",a:["Unter 50.000 \u20ac Jahresbrutto","50.000\u201380.000 \u20ac","80.000\u2013150.000 \u20ac","\u00dcber 150.000 \u20ac"],s:[0,1,2,3]},
+{id:15,si:3,cat:"KP",q:"Was ist der typische Beratungsanlass Ihrer Kunden?",a:["Verm\u00f6gensaufbau / Altersvorsorge","Steueroptimierung / GGF-Themen","Immobilienkauf (Eigennutz oder Kapitalanlage)","Allgemeine Finanzplanung / Versicherung"],s:[2,3,3,1]},
+{id:16,si:3,cat:"KP",q:"Welche Altersgruppe dominiert in Ihrem Kundenstamm?",a:["Unter 30 Jahre","30\u201345 Jahre","45\u201360 Jahre","\u00dcber 60 Jahre"],s:[1,3,2,1]},
+{id:17,si:3,cat:"KP",q:"Wie ist der typische Familienstand Ihrer Hauptzielgruppe?",a:["Singles / junge Berufst\u00e4tige","Paare / junge Familien","Etablierte Familien","Gemischt / kein klares Muster"],s:[1,2,2,1]},
+{id:18,si:4,cat:"DP",q:"Welche Social-Media-Plattform nutzen Sie beruflich am meisten?",a:["LinkedIn","Instagram","Facebook","Keine / kaum Social Media"],s:[3,2,2,0]},
+{id:19,si:4,cat:"DP",q:"Wie viele Follower/Kontakte haben Sie auf Ihrer Hauptplattform?",a:["Unter 500","500\u20132.000","2.000\u201310.000","\u00dcber 10.000"],s:[0,1,2,3]},
+{id:20,si:4,cat:"DP",q:"Wie oft posten Sie berufliche Inhalte?",a:["T\u00e4glich oder mehrmals pro Woche","1\u20132x pro Woche","1\u20132x pro Monat","Fast nie / gar nicht"],s:[3,2,1,0]},
+{id:21,si:4,cat:"DP",q:"Nutzen Sie bezahlte Online-Werbung (Meta, Google etc.)?",a:["Ja, regelm\u00e4\u00dfig mit eigenem Budget","Gelegentlich / testweise","Nein, aber w\u00fcrde ich gerne","Nein, und kein Interesse"],s:[3,2,1,0]},
+{id:22,si:4,cat:"DP",q:"Haben Sie einen eigenen E-Mail-Verteiler / Newsletter?",a:["Ja, \u00fcber 500 Kontakte","Ja, unter 500 Kontakte","Nein, aber in Planung","Nein"],s:[3,2,1,0]},
+{id:23,si:5,cat:"CK",q:"Wie informieren Sie sich beruflich \u00fcber neue Produkte und Trends?",a:["Podcasts / YouTube","Fachmagazine / Newsletter (online)","Branchenevents / Messen / Kongresse","\u00dcber mein Netzwerk / Kollegen"],s:[3,2,2,1]},
+{id:24,si:5,cat:"CK",q:"Wie viele Stunden pro Woche investieren Sie in berufliche Weiterbildung?",a:["Unter 1 Stunde","1\u20133 Stunden","3\u20135 Stunden","\u00dcber 5 Stunden"],s:[0,1,2,3]},
+{id:25,si:5,cat:"CK",q:"Welche Art von Content spricht Sie am meisten an?",a:["Kurze Videos / Reels (unter 3 Min.)","L\u00e4ngere Erkl\u00e4rvideos / Webinare","Schriftliche Analysen / Whitepapers","Live-Formate / Q&A / Workshops"],s:[2,3,2,3]},
+{id:26,si:5,cat:"CK",q:"Haben Sie in den letzten 12 Monaten an einem kostenpflichtigen Kurs oder Coaching teilgenommen?",a:["Ja, \u00fcber 2.000 \u20ac investiert","Ja, unter 2.000 \u20ac","Nein, aber in Erw\u00e4gung","Nein, und kein Interesse"],s:[3,2,1,0]},
+{id:27,si:6,cat:"TA",q:"Welche Tools nutzen Sie aktiv in Ihrem Vertrieb?",a:["CRM + Kalender + Automatisierung","Basis-Tools (Excel, Google Calendar)","Haupts\u00e4chlich Telefon + Papier","Externe Assistenz / VA"],s:[3,1,0,2]},
+{id:28,si:6,cat:"TA",q:"Wie stehen Sie zu KI-Tools (ChatGPT, etc.) im Berufsalltag?",a:["Nutze ich regelm\u00e4\u00dfig","Getestet, nutze es gelegentlich","Interessiert, aber nicht ausprobiert","Kein Interesse / Skepsis"],s:[3,2,1,0]},
+{id:29,si:6,cat:"TA",q:"Wie wichtig ist Ihnen eine digitale, automatisierte Kundenreise?",a:["Sehr wichtig \u2014 alles digital","Wichtig \u2014 Kernprozesse digital","Teilweise \u2014 pers\u00f6nlicher Kontakt z\u00e4hlt","Unwichtig \u2014 lieber analog"],s:[3,3,1,0]},
+{id:30,si:6,cat:"TA",q:"Nutzen Sie Video-Calls f\u00fcr Beratungsgespr\u00e4che?",a:["Ja, \u00fcberwiegend (\u00fcber 70%)","Ja, regelm\u00e4\u00dfig (30\u201370%)","Selten (unter 30%)","Nie \u2014 nur pers\u00f6nlich"],s:[3,2,1,0]},
+{id:31,si:7,cat:"MM",q:"Was ist Ihr Hauptmotiv, Kapitalanlageimmobilien zu vermitteln?",a:["Hohe Provision / Ertragssteigerung","Diversifikation meines Portfolios","Kundenbindung / Mehrwert f\u00fcr Bestandskunden","Skalierung / neues Gesch\u00e4ftsfeld"],s:[3,2,2,3]},
+{id:32,si:7,cat:"MM",q:"Wie viel sind Sie bereit, in ein fertiges Vertriebstool zu investieren?",a:["Sofort investitionsbereit (z.B. DFY-Webinar)","Investitionsbereit, wenn ROI klar ist","Nur kostenlose Tools / Testphase","Keine Investitionsbereitschaft"],s:[3,3,1,0]},
+{id:33,si:7,cat:"MM",q:"Wie schnell wollen Sie mit dem Vertrieb von KAI starten?",a:["Sofort / diese Woche","Innerhalb von 30 Tagen","In 1\u20133 Monaten","Kein konkreter Zeitplan"],s:[3,3,2,0]},
+{id:34,si:7,cat:"MM",q:"Wie reagieren Sie, wenn ein neues Vertriebskonzept vorgestellt wird?",a:["Sofort umsetzen und testen","Analysieren, dann schnell entscheiden","Referenzen und Erfahrungsberichte brauchen","Abwarten und beobachten"],s:[3,3,2,0]},
+{id:35,si:7,cat:"MM",q:"Wie stehen Sie zu Done-for-You-L\u00f6sungen im Vertrieb?",a:["Perfekt \u2014 fertiges System nutzen","Gut, aber anpassen k\u00f6nnen","Skeptisch \u2014 lieber alles selbst","Kenne ich nicht"],s:[3,2,0,0]},
+{id:36,si:8,cat:"PV",q:"Wie w\u00fcrden Sie Ihre bisherige Zusammenarbeit mit Produktgebern beschreiben?",a:["Nutze aktiv deren Tools und Materialien","Nehme mit, was n\u00fctzlich ist","Arbeite lieber autark","Wenig Erfahrung mit Produktgebern"],s:[3,2,1,1]},
+{id:37,si:8,cat:"PV",q:"Wie viele Produktgeber / Vertriebspartner nutzen Sie parallel?",a:["1\u20132 (fokussiert)","3\u20135","6\u201310","\u00dcber 10"],s:[3,2,1,0]},
+{id:38,si:8,cat:"PV",q:"Was hat Sie bei fr\u00fcheren Partnerschaften am meisten gest\u00f6rt?",a:["Mangelnde Unterst\u00fctzung / kein Material","Zu komplizierte Prozesse","Schlechte Produkte","Keine negativen Erfahrungen"],s:[3,2,1,2]},
+{id:39,si:8,cat:"PV",q:"Wie oft nehmen Sie an Schulungen / Webinaren Ihrer Partner teil?",a:["Regelm\u00e4\u00dfig \u2014 bei jedem Angebot","Selektiv \u2014 nur relevante Themen","Selten","Nie"],s:[3,2,1,0]},
+{id:40,si:8,cat:"PV",q:"Wenn Sie ein funktionierendes Vertriebstool h\u00e4tten \u2014 wie viele Einheiten pro Monat?",a:["1\u20132 Einheiten","3\u20135 Einheiten","6\u201310 Einheiten","\u00dcber 10 Einheiten"],s:[3,2,3,3]},
+{id:41,si:9,cat:"ES",q:"Wer entscheidet in Ihrem Unternehmen, ob ein neues Produkt aufgenommen wird?",a:["Ich allein \u2014 sofortige Entscheidung m\u00f6glich","Ich mit einem Gesch\u00e4ftspartner / Co-Founder","Ein Team / Gremium muss zustimmen","Compliance oder Haftungsdach muss freigeben"],s:[3,2,1,1]},
+{id:42,si:9,cat:"ES",q:"Wie zufrieden sind Sie aktuell mit Ihrem Umsatz und Ihren Ergebnissen?",a:["Unzufrieden \u2014 ich muss dringend etwas \u00e4ndern","Geht so \u2014 da ist deutlich Luft nach oben","Zufrieden, aber offen f\u00fcr mehr","Sehr zufrieden \u2014 kein Ver\u00e4nderungsdruck"],s:[3,3,2,0]},
+{id:43,si:9,cat:"ES",q:"Besitzen Sie selbst Immobilien als Kapitalanlage?",a:["Ja, mehrere Einheiten","Ja, eine Einheit","Nein, aber konkret geplant","Nein, kein Interesse"],s:[3,2,1,0]},
+{id:44,si:9,cat:"ES",q:"Wie viel Prozent Ihres Umsatzes machen Sie mit Ihrem gr\u00f6\u00dften einzelnen Produktgeber?",a:["\u00dcber 70% \u2014 sehr abh\u00e4ngig","40\u201370%","20\u201340% \u2014 gut diversifiziert","Unter 20% \u2014 breit aufgestellt"],s:[3,2,1,0]},
+{id:45,si:9,cat:"ES",q:"Sind Sie in Branchenverb\u00e4nden, Mastermind-Gruppen oder Erfahrungsaustausch-Runden aktiv?",a:["Ja, regelm\u00e4\u00dfig in mehreren Gruppen","Ja, in einer Gruppe / Verband","Fr\u00fcher ja, aktuell nicht","Nein, kein Interesse"],s:[3,2,1,0]},
+{id:46,si:9,cat:"ES",q:"Wie w\u00fcrden Sie Ihre aktuelle gesch\u00e4ftliche Situation in einem Wort beschreiben?",a:["Wachstum \u2014 ich skaliere gerade","Umbruch \u2014 ich orientiere mich neu","Stabilit\u00e4t \u2014 l\u00e4uft, aber ohne gro\u00dfe Spr\u00fcnge","Stagnation \u2014 es bewegt sich wenig"],s:[3,3,2,1]}
+];
+var IQ=[
+{id:"N1",q:"Wie war die Reaktionsgeschwindigkeit und Erreichbarkeit des Partners bisher?",a:["Antwortet immer schnell (innerhalb von Stunden)","Antwortet zuverl\u00e4ssig (innerhalb 1\u20132 Tage)","Antwortet langsam / muss nachgefasst werden","Kaum erreichbar / unzuverl\u00e4ssig"],s:[3,2,1,0]},
+{id:"N2",q:"Wie war dein pers\u00f6nlicher Eindruck vom Engagement des Partners im Gespr\u00e4ch?",a:["Sehr engagiert \u2014 hat Fragen gestellt, mitgedacht","Engagiert \u2014 aufmerksam und kooperativ","Neutral \u2014 hat mitgemacht, aber ohne Begeisterung","Desinteressiert"],s:[3,2,1,0]},
+{id:"N3",q:"Wie sch\u00e4tzt du die Umsetzungswahrscheinlichkeit des Partners ein?",a:["Sehr hoch \u2014 wird sofort aktiv werden","Hoch \u2014 braucht noch einen kleinen Ansto\u00df","Mittel \u2014 m\u00f6glich, aber unsicher","Gering \u2014 wird vermutlich passiv bleiben"],s:[3,2,1,0]}
+];
+var CM={BP:{l:"Berufsprofil",m:15},SR:{l:"Standort & Region",m:9},VS:{l:"Vertriebsstruktur",m:15},KP:{l:"Kundenprofil",m:12},DP:{l:"Digitale Pr\u00e4senz",m:15},CK:{l:"Content-Konsum",m:12},TA:{l:"Technologie",m:12},MM:{l:"Mindset",m:15},PV:{l:"Partnerverhalten",m:15},ES:{l:"Entscheidung & Situation",m:18}};
+var MAX=138,IMAX=9;
+var pName='',pFirma='',ivName='',ans={},iAns={},ci=0,iIdx=0;
+
+function ss(id){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// START
+document.getElementById('inpName').addEventListener('input',function(){
+  document.getElementById('btnStart').disabled=!this.value.trim();
+});
+document.getElementById('btnStart').addEventListener('click',function(){
+  pName=document.getElementById('inpName').value.trim();
+  pFirma=document.getElementById('inpFirma').value.trim();
+  ivName=document.getElementById('inpIV').value.trim();
+  if(!pName)return;
+  ans={};iAns={};ci=0;iIdx=0;
+  document.getElementById('hP').textContent=pName;
+  ss('iScreen');rq();
+});
+
+// RENDER QUESTION
+function rq(){
+  var q=QQ[ci],tot=QQ.length;
+  document.getElementById('hC').textContent=(ci+1)+' / '+tot;
+  document.getElementById('hPr').style.width=((ci+1)/tot*100)+'%';
+  var ph='';
+  for(var i=0;i<SECS.length;i++){
+    var c=i<q.si?'pill p-done':i===q.si?'pill p-active':'pill p-next';
+    ph+='<span class="'+c+'">'+SECS[i].s+'</span>';
+  }
+  document.getElementById('hPills').innerHTML=ph;
+  var oh='';
+  for(var i=0;i<q.a.length;i++){
+    var sel=ans[q.id]===i?' sel':'';
+    oh+='<button class="opt'+sel+'" data-i="'+i+'"><span class="opt-l">'+L[i]+'</span><span class="opt-t">'+q.a[i]+'</span></button>';
+  }
+  document.getElementById('iBody').innerHTML=
+    '<div class="q-sec">'+SECS[q.si].n+'</div>'
+    +'<div class="q-num">Frage '+q.id+' von '+tot+'</div>'
+    +'<div class="q-text">'+q.q+'</div>'
+    +'<div class="opts">'+oh+'</div>';
+  document.getElementById('iBody').scrollTop=0;
+  // Attach handlers
+  document.querySelectorAll('.opt').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var chosen=parseInt(this.getAttribute('data-i'));
+      ans[q.id]=chosen;
+      document.querySelectorAll('.opt').forEach(function(b){b.classList.remove('sel');});
+      this.classList.add('sel');
+      un();
+      // Auto-advance ONLY if not last question
+      if(ci<tot-1){
+        setTimeout(function(){ci++;rq();},350);
+      }
+      // On last question: user must tap Abschließen — button is already green and active
+    });
+  });
+  un();
+}
+
+// UPDATE NAV
+function un(){
+  var tot=QQ.length;
+  var back=document.getElementById('btnBack');
+  var next=document.getElementById('btnNext');
+  back.disabled=(ci===0);
+  if(ci<tot-1){
+    next.className='nav-b n-weiter';
+    next.textContent='Weiter';
+    next.onclick=function(){ci++;rq();};
+  } else {
+    // LAST QUESTION — always green, always clickable
+    next.className='nav-b n-finish';
+    next.textContent='Abschlie\u00dfen';
+    next.onclick=function(){ss('thanksScreen');};
+  }
+}
+
+document.getElementById('btnBack').addEventListener('click',function(){
+  if(ci>0){ci--;rq();}
+});
+
+// SECRET TRIGGER
+var cc=0,ct=null;
+document.getElementById('secretTrigger').addEventListener('click',function(){
+  cc++;if(ct)clearTimeout(ct);ct=setTimeout(function(){cc=0;},700);
+  if(cc>=3){cc=0;iIdx=0;iAns={};ss('intScreen');ri();}
+});
+
+// INTERNAL
+function ri(){
+  var q=IQ[iIdx];
+  var oh='';
+  for(var i=0;i<q.a.length;i++){
+    var sel=iAns[q.id]===i?' sel':'';
+    oh+='<button class="opt'+sel+'" data-i="'+i+'"><span class="opt-l">'+L[i]+'</span><span class="opt-t">'+q.a[i]+'</span></button>';
+  }
+  document.getElementById('intBody').innerHTML=
+    '<div class="int-qnum">Interne Frage '+(iIdx+1)+' von '+IQ.length+'</div>'
+    +'<div class="int-q">'+q.q+'</div>'
+    +'<div class="opts">'+oh+'</div>';
+  var sub=document.getElementById('btnSub');
+  sub.disabled=Object.keys(iAns).length<IQ.length;
+  sub.onclick=function(){if(Object.keys(iAns).length>=IQ.length)sr();};
+  document.querySelectorAll('#intBody .opt').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var chosen=parseInt(this.getAttribute('data-i'));
+      iAns[q.id]=chosen;
+      document.querySelectorAll('#intBody .opt').forEach(function(b){b.classList.remove('sel');});
+      this.classList.add('sel');
+      if(iIdx<IQ.length-1){setTimeout(function(){iIdx++;ri();},350);}
+      else{document.getElementById('btnSub').disabled=false;}
+    });
+  });
+}
+
+// CALC
+function cT(){var t=0;for(var i=0;i<QQ.length;i++)if(ans[QQ[i].id]!==undefined)t+=QQ[i].s[ans[QQ[i].id]];return t;}
+function cC(){var c={};for(var i=0;i<QQ.length;i++){var q=QQ[i];if(!c[q.cat])c[q.cat]=0;if(ans[q.id]!==undefined)c[q.cat]+=q.s[ans[q.id]];}return c;}
+function cI(){var t=0;for(var i=0;i<IQ.length;i++)if(iAns[IQ[i].id]!==undefined)t+=IQ[i].s[iAns[IQ[i].id]];return t;}
+function cl(sc){var p=sc/MAX;if(p>=.75)return{l:"A-PARTNER",c:"#1a7a3a",bg:"#e8f5ec",d:"Sofort aktivieren \u2014 DFY-Webinar anbieten, Premium-Onboarding"};if(p>=.5)return{l:"B-PARTNER",c:"#8a6d00",bg:"#fef6e0",d:"Nurturing \u2014 gezielt nachfassen, Quick Wins zeigen"};if(p>=.25)return{l:"C-PARTNER",c:"#ba1a1a",bg:"#fce8e8",d:"Nur bei Eigeninitiative \u2014 kein aktives Investment"};return{l:"D-PARTNER",c:"#666",bg:"#eee",d:"Nicht weiterverfolgen"};}
+
+// RESULTS
+function sr(){
+  var tot=cT(),pct=Math.round(tot/MAX*100),cls=cl(tot),cats=cC(),itot=cI();
+  var comb=tot+itot,combMax=MAX+IMAX,combPct=Math.round(comb/combMax*100);
+  ss('resultsScreen');
+  document.getElementById('rName').textContent=pName;
+  var h='';
+  h+='<div class="sc">';
+  h+='<div class="sc-num" style="color:'+cls.c+'">'+tot+'</div>';
+  h+='<div class="sc-of">von '+MAX+' Punkten &middot; '+pct+'%</div>';
+  h+='<div><span class="sc-badge" style="background:'+cls.bg+';color:'+cls.c+'">'+cls.l+'</span></div>';
+  h+='<div class="sc-desc">'+cls.d+'</div>';
+  h+='<div class="divd"><div class="sl">Internes Nicole-Rating</div><div class="sv">'+itot+' / '+IMAX+' Punkte</div></div>';
+  h+='<div class="divd"><div class="sl">Gesamtscore (Partner + Intern)</div><div class="sv2">'+comb+' / '+combMax+' &middot; '+combPct+'%</div></div>';
+  h+='</div>';
+  h+='<div class="card"><div class="card-t">Kategorie-Details</div>';
+  var ck=Object.keys(CM);
+  for(var i=0;i<ck.length;i++){var k=ck[i],m=CM[k],sc=cats[k]||0,pc=Math.round(sc/m.m*100);var bc=pc>=75?'#1a7a3a':pc>=50?'#8a6d00':pc>=25?'#c8a050':'#ba1a1a';
+    h+='<div class="cr"><div class="cr-top"><span>'+m.l+'</span><span style="font-weight:700;color:#00152a">'+sc+' / '+m.m+'</span></div><div class="cr-bar"><div class="cr-fill" style="width:'+pc+'%;background:'+bc+'"></div></div></div>';}
+  h+='</div>';
+  h+='<div class="card"><div class="card-t">Interne Einsch\u00e4tzung (Nicole)</div>';
+  for(var ni=0;ni<IQ.length;ni++){var nq=IQ[ni],na=iAns[nq.id];h+='<div class="ar"><div class="aq"><b>'+nq.id+'</b> '+nq.q+'</div><div class="av">'+(na!==undefined?L[na]+') '+nq.s[na]+' Pkt':'&mdash;')+'</div></div>';}
+  h+='</div>';
+  h+='<div class="card"><div class="card-t">Alle Partner-Antworten</div>';
+  for(var ai=0;ai<QQ.length;ai++){var q2=QQ[ai],a2=ans[q2.id];h+='<div class="ar"><div class="aq"><b>F'+q2.id+'</b> '+q2.q+'</div><div class="av">'+(a2!==undefined?L[a2]+') '+q2.s[a2]+' Pkt':'&mdash;')+'</div></div>';}
+  h+='</div>';
+  h+='<div class="act-row"><button class="abtn ad" onclick="expCSV()">CSV herunterladen</button><button class="abtn ad" onclick="window.print()">PDF drucken</button><button class="abtn al" onclick="resetAll()">Neu starten</button></div>';
+  h+='<div class="info"><strong>N\u00e4chster Schritt:</strong> CSV + PDF herunterladen und beides an Ramin senden.</div>';
+  document.getElementById('rBody').innerHTML=h;
+}
+
+// CSV
+function expCSV(){
+  var tot=cT(),cls=cl(tot),d=new Date().toLocaleDateString('de-DE'),cats=cC(),itot=cI();
+  var csv='Frage Nr;Kategorie;Frage;Gew\u00e4hlt;Antworttext;Punkte\n';
+  for(var i=0;i<QQ.length;i++){var q=QQ[i],a=ans[q.id];csv+=q.id+';'+q.cat+';"'+q.q+'";'+(a!==undefined?L[a]:'')+';'+(a!==undefined?'"'+q.a[a]+'"':'')+';'+(a!==undefined?q.s[a]:'')+'\n';}
+  csv+='\n--- INTERNE BEWERTUNG (NICOLE) ---\n';
+  for(var ni=0;ni<IQ.length;ni++){var nq=IQ[ni],na=iAns[nq.id];csv+=nq.id+';INTERN;"'+nq.q+'";'+(na!==undefined?L[na]:'')+';'+(na!==undefined?'"'+nq.a[na]+'"':'')+';'+(na!==undefined?nq.s[na]:'')+'\n';}
+  csv+='\nPartner;'+pName+'\nFirma;'+pFirma+'\nInterviewer;'+ivName+'\nDatum;'+d+'\nScore;'+tot+'/'+MAX+' ('+Math.round(tot/MAX*100)+'%)\nNicole-Rating;'+itot+'/'+IMAX+'\nGesamtscore;'+(tot+itot)+'/'+(MAX+IMAX)+'\nKlassifizierung;'+cls.l+'\n\nKategorie;Punkte;Max;%\n';
+  var ck=Object.keys(CM);for(var i=0;i<ck.length;i++){var k=ck[i],m=CM[k],sc=cats[k]||0;csv+=m.l+';'+sc+';'+m.m+';'+Math.round(sc/m.m*100)+'%\n';}
+  var blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;a.download='IID_'+pName.replace(/\s+/g,'_')+'_'+d.replace(/\./g,'-')+'.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+function resetAll(){
+  pName='';pFirma='';ivName='';ans={};iAns={};ci=0;iIdx=0;
+  document.getElementById('inpName').value='';
+  document.getElementById('inpFirma').value='';
+  document.getElementById('inpIV').value='';
+  document.getElementById('btnStart').disabled=true;
+  ss('startScreen');
+}
+</script>
+</body>
+</html>
